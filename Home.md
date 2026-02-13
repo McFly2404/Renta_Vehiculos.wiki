@@ -166,7 +166,84 @@ Patrón Factory
 
 La refactorización del flujo de creación de reservas permitió separar responsabilidades en distintas capas, aplicando los patrones Service Layer, Builder y Factory. Esto reduce el acoplamiento, mejora la mantenibilidad del sistema y cumple los principios SOLID solicitados en el taller de arquitectura de software.
 
-## Modulo de creación de Pagos
+ 
+## Módulo: Gestión de pagos
 
-Explicación de cómo interactúan las diferentes capas del sistema de pagos siguiendo los principios SOLID y patrones de diseño creacionales (Builder y Factory).
+---
+
+### Descripción del problema
+
+Inicialmente, la creación de pagos podía resolverse directamente desde la vista, incluyendo:
+
+- Obtención de datos del request
+- Creación del objeto `Pago`
+- Validaciones de negocio
+- Notificación del pago registrado
+
+Este enfoque generaba:
+
+- Alto acoplamiento entre la capa de interfaz y la lógica de negocio
+- Violación del principio de responsabilidad única (SRP)
+- Dificultad para extender validaciones
+- Dificultad para realizar pruebas unitarias
+
+Siguiendo la arquitectura aplicada en el módulo de reservas, se decidió implementar el mismo enfoque desacoplado para el módulo de pagos.
+
+---
+
+### Solución arquitectónica aplicada
+
+Se implementó una arquitectura por capas compuesta por:
+
+- **Capa de interfaz:** `CrearPagoView`
+- **Capa de aplicación:** `PagoService`
+- **Capa de dominio:** `PagoBuilder`
+- **Capa de infraestructura:** `NotificadorFactory` (reutilizado)
+
+Esta estructura mantiene coherencia arquitectónica entre módulos y asegura bajo acoplamiento.
+
+---
+
+### Estructura real del flujo en el proyecto
+
+El flujo de creación de pago funciona de la siguiente manera:
+
+1. El usuario envía el formulario de pago.
+2. La vista obtiene los datos del request.
+3. La vista llama a `PagoService`.
+4. El servicio orquesta la creación del pago.
+5. El servicio utiliza `PagoBuilder` para construir el objeto.
+6. El servicio obtiene un notificador desde `NotificadorFactory`.
+7. El notificador envía confirmación del pago.
+8. El pago es retornado a la vista.
+
+Este flujo mantiene la separación clara entre capas y evita que la vista contenga lógica de negocio.
+
+---
+
+### Service Layer: PagoService
+
+El patrón **Service Layer** encapsula la lógica de aplicación y coordina el flujo principal.
+
+En el proyecto, `PagoService` se encarga de:
+
+- Orquestar la creación del pago
+- Invocar el builder
+- Obtener el notificador adecuado
+- Enviar la confirmación del pago
+
+### Ejemplo conceptual del flujo
+
+```python
+pago = (
+    PagoBuilder()
+    .con_monto(monto)
+    .con_metodo(metodo_pago)
+    .en_fecha(fecha_pago)
+    .build()
+)
+
+notificador = NotificadorFactory.crear()
+notificador.enviar_confirmacion(pago)
+
 
