@@ -2,7 +2,7 @@
 
 ## Módulo: Creación de reservas
 
-## Descripción del problema
+### Descripción del problema
 
 En la implementación inicial, la lógica de creación de reservas podía concentrarse en la vista, incluyendo:
 
@@ -19,7 +19,7 @@ Este enfoque generaba:
 
 El objetivo del taller fue refactorizar el flujo de creación de reservas usando una arquitectura desacoplada basada en capas y patrones creacionales.
 
-## Solución arquitectónica aplicada
+### Solución arquitectónica aplicada
 
 Se implementó una arquitectura por capas compuesta por:
 
@@ -30,7 +30,7 @@ Se implementó una arquitectura por capas compuesta por:
 
 Esta separación permite cumplir principios SOLID y mejorar la mantenibilidad del sistema.
 
-## Estructura real del flujo en el proyecto
+### Estructura real del flujo en el proyecto
 
 El flujo de creación de reserva funciona de la siguiente manera:
 
@@ -43,7 +43,7 @@ El flujo de creación de reserva funciona de la siguiente manera:
 7. El notificador envía la confirmación
 8. La reserva es retornada a la vista
 
-## Diagrama de interacción
+### Diagrama de interacción
 
 <img width="704" height="343" alt="Captura de pantalla 2026-02-10 a la(s) 5 42 04 p  m" src="https://github.com/user-attachments/assets/51273459-39bc-489f-817d-60e3bf0cfb63" />
 
@@ -75,7 +75,7 @@ Principios SOLID aplicados:
 - SRP: la vista solo maneja la interfaz, el servicio maneja la lógica
 - DIP: el servicio depende de la factory para obtener el notificador
 
-## Patrón Builder: ReservaBuilder
+### Patrón Builder: ReservaBuilder
 
 El patrón Builder permite construir objetos complejos paso a paso, asegurando su validez antes de crearlos.
 
@@ -116,7 +116,7 @@ Principios SOLID aplicados:
 - SRP: el builder solo se encarga de construir reservas
 - OCP: se pueden agregar nuevas validaciones sin modificar el servicio
 
-## Patrón Factory: NotificadorFactory
+### Patrón Factory: NotificadorFactory
 
 El patrón Factory permite crear objetos sin exponer la lógica de instanciación al cliente.
 
@@ -148,7 +148,7 @@ Principios SOLID aplicados:
 - DIP: el servicio no depende de una implementación concreta
 - OCP: se pueden agregar nuevos notificadores sin modificar el servicio
 
-## Cumplimiento de la rúbrica del taller
+### Cumplimiento de la rúbrica del taller
 
 Service Layer y SOLID
 - La vista solo recibe datos y llama al servicio
@@ -162,7 +162,7 @@ Patrón Factory
 - Implementado en reservas/infra/notificador_factory.py
 - Cambia comportamiento según variable ENV
 
-## Conclusión
+### Conclusión
 
 La refactorización del flujo de creación de reservas permitió separar responsabilidades en distintas capas, aplicando los patrones Service Layer, Builder y Factory. Esto reduce el acoplamiento, mejora la mantenibilidad del sistema y cumple los principios SOLID solicitados en el taller de arquitectura de software.
 
@@ -246,4 +246,15 @@ pago = (
 notificador = NotificadorFactory.crear()
 notificador.enviar_confirmacion(pago)
 
+### Beneficios del Service Layer en Pagos
 
+-La vista no contiene lógica de negocio.
+-El flujo está centralizado.
+-Permite pruebas unitarias aisladas.
+-Mantiene coherencia con el módulo de reservas.
+
+### Principios SOLID aplicados
+
+SRP (Single Responsibility Principle): La vista maneja HTTP, el servicio maneja lógica.
+
+DIP (Dependency Inversion Principle): El servicio depende de una abstracción (factory), no de una implementación concreta.
