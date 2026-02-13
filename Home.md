@@ -165,3 +165,76 @@ Patrón Factory
 ## Conclusión
 
 La refactorización del flujo de creación de reservas permitió separar responsabilidades en distintas capas, aplicando los patrones Service Layer, Builder y Factory. Esto reduce el acoplamiento, mejora la mantenibilidad del sistema y cumple los principios SOLID solicitados en el taller de arquitectura de software.
+
+## Modulo de creación de Pagos
+
+Explicación de cómo interactúan las diferentes capas del sistema de pagos siguiendo los principios SOLID y patrones de diseño creacionales (Builder y Factory).
+
+┌─────────────────────────────────────────────────────────────┐
+│                      CAPA DE INTERFAZ                       │
+│                    (views.py - CBV)                         │
+│  Responsabilidad: Capturar datos HTTP y retornar respuesta  │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+                         │ 1. Llama con datos
+                         ▼
+┌─────────────────────────────────────────────────────────────┐
+│                  CAPA DE APLICACIÓN                         │
+│              (application/pago_service.py)                  │
+│    Responsabilidad: Orquestar la lógica de negocio          │
+└──────────┬─────────────────────────────┬────────────────────┘
+           │                             │
+           │ 2. Usa                      │ 4. Usa
+           ▼                             ▼
+┌─────────────────────┐      ┌──────────────────────────┐
+│   CAPA DE DOMINIO   │      │  CAPA DE INFRAESTRUCTURA │
+│ (domain/builder.py) │      │   (infra/factory.py)     │
+│                     │      │                          │
+│  PagoBuilder        │      │  NotificadorFactory      │
+│  - Construye Pago   │      │  - Crea Notificadores    │
+│  - Valida datos     │      │                          │
+└──────────┬──────────┘      └──────────┬───────────────┘
+           │                             │
+           │ 3. Retorna objeto           │ 5. Retorna instancia
+           ▼                             ▼
+      ┌─────────┐                  ┌──────────────┐
+      │  Pago   │                  │ Notificador  │
+      └─────────┘                  └──────────────┘
+
+### Flujo de ejecución detallado
+
+Usuario          Vista (CBV)       PagoService      PagoBuilder    NotificadorFactory    BD
+  │                 │                   │                │                 │              │
+  │─POST /pagos/──>│                   │                │                 │              │
+  │ procesar/      │                   │                │                 │              │
+  │                │                   │                │                 │              │
+  │                │─new()──────────>│                │                 │              │
+  │                │                   │                │                 │              │
+  │                │─procesar_pago()─>│                │                 │              │
+  │                │ (reserva, monto)  │                │                 │              │
+  │                │                   │                │                 │              │
+  │                │                   │─set_reserva()─>│                 │              │
+  │                │                   │                │                 │              │
+  │                │                   │─set_monto()──>│                 │              │
+  │                │                   │                │                 │              │
+  │                │                   │─set_estado()─>│                 │              │
+  │                │                   │                │                 │              │
+  │                │                   │─build()──────>│                 │              │
+  │                │                   │                │                 │              │
+  │                │                   │                │─valida()        │              │
+  │                │                   │                │                 │              │
+  │                │                   │<─Pago objeto──│                 │              │
+  │                │                   │                │                 │              │
+  │                │                   │─────────save()────────────────────────────────>│
+  │                │                   │                │                 │              │
+  │                │                   │─crear_notif.()─────────────────>│              │
+  │                │                   │  (tipo='email')│                 │              │
+  │                │                   │                │                 │              │
+  │                │                   │<────NotificadorEmail─────────────│              │
+  │                │                   │                │                 │              │
+  │                │                   │─enviar_notif()────────────────>│              │
+  │                │                   │                │                 │              │
+  │                │<──Pago guardado───│                │                 │              │
+  │                │                   │                │                 │              │
+  │<─JSON response─│                   │                │                 │              │
+  │ {success:true} │                   │                │                 │              │
