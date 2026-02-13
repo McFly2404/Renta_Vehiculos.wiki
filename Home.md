@@ -232,20 +232,6 @@ En el proyecto, `PagoService` se encarga de:
 - Obtener el notificador adecuado
 - Enviar la confirmación del pago
 
-### Ejemplo conceptual del flujo
-
-```python
-pago = (
-    PagoBuilder()
-    .con_monto(monto)
-    .con_metodo(metodo_pago)
-    .en_fecha(fecha_pago)
-    .build()
-)
-
-notificador = NotificadorFactory.crear()
-notificador.enviar_confirmacion(pago)```
-
 ### Beneficios del Service Layer en Pagos
 
 -La vista no contiene lógica de negocio.
@@ -258,3 +244,43 @@ notificador.enviar_confirmacion(pago)```
 SRP (Single Responsibility Principle): La vista maneja HTTP, el servicio maneja lógica.
 
 DIP (Dependency Inversion Principle): El servicio depende de una abstracción (factory), no de una implementación concreta.
+
+### Cumplimiento de la rúbrica del taller
+#### Service Layer
+
+-Implementado en pagos/services.py
+-Contiene la lógica de aplicación.
+-La vista solo orquesta la llamada.
+
+#### Patrón Builder
+
+-Implementado en pagos/domain/pago_builder.py
+-Construcción paso a paso con validaciones.
+
+#### Patrón Factory
+
+-Reutilización de reservas/infra/notificador_factory.py
+-Desacoplamiento de la infraestructura.
+
+#### Arquitectura por capas
+
+Separación clara entre:
+-Interfaz
+-Aplicación
+-Dominio
+-Infraestructura
+
+### Coherencia arquitectónica entre módulos
+
+El módulo de pagos replica la arquitectura aplicada en reservas, lo que demuestra:
+
+-Consistencia de diseño.
+-Reutilización de infraestructura.
+-Aplicación uniforme de patrones creacionales.
+-Diseño escalable para futuros módulos (ej. contratos).
+
+### Conclusión
+
+La implementación del módulo de pagos mantiene la arquitectura desacoplada basada en Service Layer, Builder y Factory. Esto asegura bajo acoplamiento, alta cohesión y cumplimiento de principios SOLID.
+
+El sistema ahora cuenta con dos módulos que aplican la misma estructura arquitectónica, fortaleciendo la mantenibilidad, extensibilidad y claridad del diseño.
