@@ -244,7 +244,7 @@ pago = (
 )
 
 notificador = NotificadorFactory.crear()
-notificador.enviar_confirmacion(pago)
+notificador.enviar_confirmacion(pago)```
 
 ### Beneficios del Service Layer en Pagos
 
