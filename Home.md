@@ -234,10 +234,10 @@ En el proyecto, `PagoService` se encarga de:
 
 ### Beneficios del Service Layer en Pagos
 
--La vista no contiene lógica de negocio.
--El flujo está centralizado.
--Permite pruebas unitarias aisladas.
--Mantiene coherencia con el módulo de reservas.
+- La vista no contiene lógica de negocio.
+- El flujo está centralizado.
+- Permite pruebas unitarias aisladas.
+- Mantiene coherencia con el módulo de reservas.
 
 ### Principios SOLID aplicados
 
@@ -248,36 +248,36 @@ DIP (Dependency Inversion Principle): El servicio depende de una abstracción (f
 ### Cumplimiento de la rúbrica del taller
 #### Service Layer
 
--Implementado en pagos/services.py
--Contiene la lógica de aplicación.
--La vista solo orquesta la llamada.
+- Implementado en pagos/services.py
+- Contiene la lógica de aplicación.
+- La vista solo orquesta la llamada.
 
 #### Patrón Builder
 
--Implementado en pagos/domain/pago_builder.py
--Construcción paso a paso con validaciones.
+- Implementado en pagos/domain/pago_builder.py
+- Construcción paso a paso con validaciones.
 
 #### Patrón Factory
 
--Reutilización de reservas/infra/notificador_factory.py
--Desacoplamiento de la infraestructura.
+- Reutilización de reservas/infra/notificador_factory.py
+- Desacoplamiento de la infraestructura.
 
 #### Arquitectura por capas
 
 Separación clara entre:
--Interfaz
--Aplicación
--Dominio
--Infraestructura
+- Interfaz
+- Aplicación
+- Dominio
+- Infraestructura
 
 ### Coherencia arquitectónica entre módulos
 
 El módulo de pagos replica la arquitectura aplicada en reservas, lo que demuestra:
 
--Consistencia de diseño.
--Reutilización de infraestructura.
--Aplicación uniforme de patrones creacionales.
--Diseño escalable para futuros módulos (ej. contratos).
+- Consistencia de diseño.
+- Reutilización de infraestructura.
+- Aplicación uniforme de patrones creacionales.
+- Diseño escalable para futuros módulos (ej. contratos).
 
 ### Conclusión
 
