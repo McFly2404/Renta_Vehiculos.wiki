@@ -50,49 +50,206 @@ Responsables exclusivamente de la **validación y transformación** de datos ent
 Centraliza la **creación de objetos complejos** usando los patrones Factory Method y Builder, evitando constructores sobrecargados y facilitando la extensión sin modificar código existente (OCP).
 ```
 
----
 
 ## 2. Diagrama de Secuencia — Funcionalidad más Compleja
 
-> La funcionalidad más compleja es **Crear una Renta** (involucra validación de disponibilidad del vehículo, cálculo de costos, creación del registro y actualización de estado del vehículo).
+<img width="705" height="475" alt="image" src="https://github.com/user-attachments/assets/2cb96a10-f41b-4e75-9ebc-810b26998eac" />
 
-**Pega esto en [Mermaid Live Editor](https://mermaid.live):**
+# Preparación del Sistema para un API Gateway
+
+## ¿Qué es un API Gateway?
+
+Un **API Gateway** es un servidor que actúa como punto de entrada único para todos los clientes. Se encarga de tareas transversales como autenticación, rate limiting, logging, balanceo de carga y enrutamiento hacia los microservicios internos.
+
+## Cómo está preparado este sistema
+
+### 1. Endpoints RESTful con URLs versionadas
+
+Todas las rutas de la API siguen el patrón `/api/v1/recurso/`, lo que permite:
+- Que el Gateway enrute por prefijo de versión.
+- Introducir nuevas versiones (`/api/v2/`) sin romper clientes existentes.
+```python
+# config/urls.py
+urlpatterns = [
+    path('api/v1/', include('vehicles.urls')),
+    path('api/v1/', include('rentals.urls')),
+    path('api/v1/', include('customers.urls')),
+]
 ```
-sequenceDiagram
-    actor Cliente
-    participant View as RentalCreateView<br/>(APIView)
-    participant Serializer as RentalSerializer
-    participant Service as RentalService
-    participant VehicleService as VehicleService
-    participant Factory as RentalFactory
-    participant DB as Base de Datos
 
-    Cliente->>View: POST /api/rentals/ (vehicle_id, customer_id, dates)
-    View->>Serializer: Validar datos de entrada
-    Serializer-->>View: datos validados
+### 2. Autenticación basada en tokens (stateless)
 
-    View->>Service: create_rental(validated_data)
-    Service->>VehicleService: check_availability(vehicle_id, start_date, end_date)
-    VehicleService->>DB: SELECT vehicle WHERE id = vehicle_id
-    DB-->>VehicleService: Vehicle object
-    VehicleService-->>Service: is_available = True/False
+Se usa **JWT / Token Authentication** de DRF, lo cual es fundamental para un Gateway:
+- No hay sesiones del lado del servidor (stateless).
+- El Gateway puede validar el token antes de reenviar la petición al servicio.
+- Compatible con herramientas como Kong, AWS API Gateway, o NGINX.
 
-    alt Vehículo no disponible
-        Service-->>View: raise VehicleNotAvailableException
-        View-->>Cliente: 400 Bad Request {"detail": "Vehículo no disponible"}
-    else Vehículo disponible
-        Service->>Service: calculate_total_cost(vehicle, days)
-        Service->>Factory: RentalFactory.create(vehicle, customer, dates, cost)
-        Factory->>DB: INSERT INTO rentals (...)
-        DB-->>Factory: Rental object creado
-        Factory-->>Service: rental_instance
+### 3. Serializers como contratos de API
 
-        Service->>VehicleService: update_status(vehicle_id, status="RENTED")
-        VehicleService->>DB: UPDATE vehicle SET status = 'RENTED'
-        DB-->>VehicleService: OK
+Los `Serializers` de DRF definen el **contrato de entrada/salida** de cada endpoint. Esto facilita:
+- Generar documentación automática (Swagger/OpenAPI) que el Gateway puede consumir.
+- Establecer esquemas estables que el Gateway usa para validación upstream.
 
-        Service-->>View: rental_instance
-        View->>Serializer: Serializar respuesta
-        Serializer-->>View: JSON response
-        View-->>Cliente: 201 Created {rental data}
-    end
+### 4. Separación en módulos de dominio
+
+Cada app Django (`vehicles`, `rentals`, `customers`) puede evolucionar hacia un **microservicio independiente** sin cambiar la interfaz HTTP:
+- El Gateway simplemente cambia la URL de destino del enrutamiento.
+- Los serializers garantizan que el contrato no cambia.
+
+## Diagrama de arquitectura futura con API Gateway
+```
+                    ┌─────────────────────────────┐
+                    │        API GATEWAY           │
+                    │  (Kong / AWS GW / NGINX)     │
+                    │                              │
+                    │  • Autenticación JWT         │
+                    │  • Rate Limiting             │
+                    │  • Logging centralizado      │
+                    │  • Enrutamiento por prefijo  │
+                    └──────────┬──────────────────-┘
+                               │
+              ┌────────────────┼────────────────┐
+              ▼                ▼                ▼
+    ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+    │ /api/v1/     │  │ /api/v1/     │  │ /api/v1/     │
+    │  vehicles/   │  │  rentals/    │  │  customers/  │
+    │              │  │              │  │              │
+    │ Django App   │  │ Django App   │  │ Django App   │
+    │ (o MS futuro)│  │ (o MS futuro)│  │ (o MS futuro)│
+    └──────────────┘  └──────────────┘  └──────────────┘
+              │                │                │
+              └────────────────┼────────────────┘
+                               ▼
+                    ┌─────────────────┐
+                    │   Base de Datos │
+                    │   PostgreSQL    │
+                    └─────────────────┘
+
+
+| Decisión de diseño | Beneficio para el Gateway |
+|---|---|
+| URLs versionadas `/api/v1/` | Enrutamiento por prefijo y versionado |
+| Autenticación stateless (JWT) | El Gateway valida tokens sin consultar sesiones |
+| Serializers como contratos | Documentación OpenAPI automática consumible por el GW |
+| Apps Django independientes | Migración futura a microservicios sin cambiar interfaz |
+| Service Layer desacoplado | Lógica de negocio portable a cualquier framework/transporte |
+
+# Patrones Creacionales: Factory Method y Builder
+
+## Factory Method — VehicleFactory
+
+El patrón **Factory Method** centraliza la creación de objetos `Vehicle` según su tipo, evitando lógica condicional dispersa en las vistas o servicios.
+
+### Problema que resuelve
+Sin Factory, cada parte del sistema haría:
+```python
+# ❌ Malo — lógica de creación dispersa
+if tipo == "sedan":
+    vehicle = Vehicle(tipo="sedan", capacidad=5, ...)
+elif tipo == "suv":
+    vehicle = Vehicle(tipo="suv", capacidad=7, ...)
+```
+
+### Solución con Factory Method
+```python
+# factories/vehicle_factory.py
+
+class VehicleFactory:
+    @staticmethod
+    def create(vehicle_type: str, **kwargs) -> Vehicle:
+        creators = {
+            "sedan":  VehicleFactory._create_sedan,
+            "suv":    VehicleFactory._create_suv,
+            "truck":  VehicleFactory._create_truck,
+        }
+        creator = creators.get(vehicle_type)
+        if not creator:
+            raise ValueError(f"Tipo de vehículo desconocido: {vehicle_type}")
+        return creator(**kwargs)
+
+    @staticmethod
+    def _create_sedan(**kwargs) -> Vehicle:
+        return Vehicle(tipo="sedan", capacidad=5, **kwargs)
+
+    @staticmethod
+    def _create_suv(**kwargs) -> Vehicle:
+        return Vehicle(tipo="suv", capacidad=7, **kwargs)
+
+    @staticmethod
+    def _create_truck(**kwargs) -> Vehicle:
+        return Vehicle(tipo="truck", capacidad=2, **kwargs)
+```
+
+**Ventaja:** Para agregar un nuevo tipo de vehículo solo se añade un método, sin modificar código existente (**Principio Abierto/Cerrado — OCP**).
+
+---
+
+## Builder — RentalBuilder
+
+El patrón **Builder** resuelve la creación de objetos `Rental` que requieren múltiples pasos de configuración opcional (fechas, descuentos, seguros, accesorios).
+
+### Problema que resuelve
+Constructores con demasiados parámetros opcionales son frágiles y difíciles de leer.
+
+### Solución con Builder
+```python
+# factories/rental_builder.py
+
+class RentalBuilder:
+    def __init__(self):
+        self._rental = Rental()
+
+    def set_vehicle(self, vehicle: Vehicle) -> "RentalBuilder":
+        self._rental.vehicle = vehicle
+        return self
+
+    def set_customer(self, customer: Customer) -> "RentalBuilder":
+        self._rental.customer = customer
+        return self
+
+    def set_dates(self, start: date, end: date) -> "RentalBuilder":
+        self._rental.start_date = start
+        self._rental.end_date = end
+        return self
+
+    def apply_discount(self, discount_pct: float) -> "RentalBuilder":
+        self._rental.discount = discount_pct
+        return self
+
+    def add_insurance(self) -> "RentalBuilder":
+        self._rental.has_insurance = True
+        return self
+
+    def build(self) -> Rental:
+        self._rental.total_cost = self._calculate_cost()
+        self._rental.save()
+        return self._rental
+
+    def _calculate_cost(self) -> float:
+        days = (self._rental.end_date - self._rental.start_date).days
+        base = self._rental.vehicle.daily_rate * days
+        if self._rental.has_insurance:
+            base += base * 0.15
+        return base * (1 - self._rental.discount)
+```
+
+### Uso en el servicio
+```python
+# services/rental_service.py
+
+class RentalService:
+    def create_rental(self, data: dict) -> Rental:
+        builder = RentalBuilder()
+        rental = (
+            builder
+            .set_vehicle(data["vehicle"])
+            .set_customer(data["customer"])
+            .set_dates(data["start_date"], data["end_date"])
+            .apply_discount(data.get("discount", 0))
+        )
+        if data.get("with_insurance"):
+            builder.add_insurance()
+        return builder.build()
+```
+
+**Ventaja:** Legibilidad máxima, construcción paso a paso y sin constructores sobrecargados.
