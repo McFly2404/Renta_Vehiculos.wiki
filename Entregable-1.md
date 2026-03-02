@@ -51,7 +51,7 @@ Centraliza la **creación de objetos complejos** usando los patrones Factory Met
 ```
 
 
-## 2. Diagrama de Secuencia — Funcionalidad más Compleja
+# Diagrama de Secuencia 
 
 <img width="705" height="475" alt="image" src="https://github.com/user-attachments/assets/2cb96a10-f41b-4e75-9ebc-810b26998eac" />
 
