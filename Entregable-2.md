@@ -20,3 +20,5 @@ El módulo de pagos fue seleccionado para ser migrado a un microservicio utiliza
 Por otro lado, el módulo de reservas presenta un alto acoplamiento con el núcleo del sistema, ya que gestiona la lógica principal del negocio. Migrarlo implicaría un mayor riesgo y complejidad, por lo que se decide mantenerlo dentro del monolito.
 
 En conclusión, el módulo de pagos representa un punto óptimo para aplicar el patrón estrangulador, permitiendo una migración progresiva, controlada y con bajo impacto en el sistema existente.
+
+Adicionalmente, el módulo de pagos ya sigue principios de separación de responsabilidades, lo que facilita su transición hacia una arquitectura basada en microservicios.
