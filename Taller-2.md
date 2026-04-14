@@ -137,5 +137,5 @@ Content-Type: application/json
 
 - **DB compartida**: En esta fase del Strangler Pattern se comparte la misma PostgreSQL para simplificar la migración. El paso siguiente sería separar la tabla `pagos_pago` en su propia base de datos.
 - **Flask + psycopg2**: Se eligió conectar directamente a PostgreSQL para mantener la lógica de negocio ligera sin el overhead de un ORM completo.
-- **Gunicorn**: El microservicio corre con Gunicorn en producción (dentro del contenedor) para mayor estabilidad que el servidor de desarrollo de Flask.
+- **Gunicorn**: El microservicio corre con Gunicorn en producción (dentro del contenedor) para mayor estabilidad que el servidor de desarrollo de Flask
 
